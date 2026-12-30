@@ -1,1 +1,309 @@
 
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f9c9df">
+<title>OUR LITTLE UNIVERSE ♡</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=ZCOOL+KuaiLe&display=swap');
+
+:root {
+  --pink:#ffb9d5;
+  --blue:#b9ddff;
+  --yellow:#fff0a8;
+  --ink:#38334d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:'Nunito','ZCOOL KuaiLe',sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%,#fff4b8 0 5%,transparent 25%),
+    radial-gradient(circle at 90% 20%,#d8ecff 0 8%,transparent 30%),
+    linear-gradient(145deg,#ffe1ed,#e7e5ff 55%,#d8efff);
+  overflow-x:hidden;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+.page{
+  width:min(100%,650px);
+  margin:auto;
+  padding:35px 20px 55px;
+  min-height:100vh;
+  animation:appear .7s ease both;
+}
+@keyframes appear{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.topline{
+  display:flex;justify-content:space-between;
+  font-size:11px;font-weight:900;letter-spacing:2px;
+}
+.hero{text-align:center;padding:55px 5px 25px}
+.eyebrow{
+  display:inline-block;background:white;
+  border:2px solid var(--ink);border-radius:30px;
+  padding:7px 15px;font-size:11px;
+  letter-spacing:2px;transform:rotate(-3deg);
+}
+h1{
+  font-size:clamp(38px,10vw,65px);
+  line-height:1;margin:25px 0 10px;
+  font-weight:900;letter-spacing:-3px;
+  text-shadow:3px 4px 0 white;
+}
+.subtitle{font-family:'ZCOOL KuaiLe',sans-serif;font-size:19px}
+.cover{
+  position:relative;margin:30px auto;
+  background:#fffdf8;border:2px solid var(--ink);
+  border-radius:20px;padding:24px 15px;
+  max-width:390px;box-shadow:7px 8px 0 var(--ink);
+  transform:rotate(-1deg);
+}
+.cover-label{font-size:11px;letter-spacing:3px}
+.cover-year{font-size:58px;font-weight:900;color:#f28eb9}
+.cover-note{font-size:13px;line-height:1.8}
+.stamp{
+  display:inline-block;margin-top:12px;
+  padding:7px 13px;background:var(--yellow);
+  border:1.5px solid var(--ink);border-radius:7px;
+  font-size:11px;transform:rotate(3deg);
+}
+.section-title{
+  text-align:center;margin:45px 0 18px;
+  font-size:18px;font-weight:900;letter-spacing:2px;
+}
+.section-sub{text-align:center;font-size:12px;margin-top:-10px;color:#716b86}
+.months{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:13px;
+}
+.month{
+  border:2px solid var(--ink);border-radius:13px;
+  background:#fffdf8;min-height:105px;
+  box-shadow:3px 4px 0 var(--ink);
+  transition:transform .2s,box-shadow .2s;
+  position:relative;overflow:hidden;
+}
+.month:active{transform:translate(3px,4px);box-shadow:none}
+.month:nth-child(3n+1){background:#ffe1ed}
+.month:nth-child(3n+2){background:#e0efff}
+.month:nth-child(3n){background:#fff2bd}
+.month strong{display:block;font-size:25px;margin-top:14px}
+.month small{display:block;font-size:10px;letter-spacing:1px;margin-top:4px}
+.month .mini{font-size:10px;position:absolute;right:8px;top:7px}
+.footer{
+  text-align:center;margin-top:48px;
+  font-size:11px;letter-spacing:2px;line-height:2;
+}
+.pixel{
+  display:inline-block;width:5px;height:5px;
+  background:var(--ink);
+  box-shadow:
+  5px 0 var(--ink),15px 0 var(--ink),20px 0 var(--ink),
+  0 5px var(--ink),5px 5px var(--ink),10px 5px var(--ink),
+  15px 5px var(--ink),20px 5px var(--ink),25px 5px var(--ink),
+  5px 10px var(--ink),10px 10px var(--ink),15px 10px var(--ink),
+  20px 10px var(--ink),10px 15px var(--ink),15px 15px var(--ink);
+  margin:10px 18px 0 0;
+  transform:scale(.8);
+}
+.pixel-heart{
+  display:inline-block;width:5px;height:5px;
+  background:#f28eb9;
+  box-shadow:
+  5px 0 #f28eb9,15px 0 #f28eb9,
+  0 5px #f28eb9,5px 5px #f28eb9,10px 5px #f28eb9,15px 5px #f28eb9,20px 5px #f28eb9,
+  5px 10px #f28eb9,10px 10px #f28eb9,15px 10px #f28eb9,
+  10px 15px #f28eb9;
+  margin:10px 18px 0 0;
+  transform:scale(.8);
+}
+#monthPage{display:none}
+.month-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin:15px 0 30px;
+}
+.back{
+  border:2px solid var(--ink);background:white;
+  border-radius:30px;padding:9px 15px;
+  font-size:12px;font-weight:900;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.month-card{
+  background:#fffdf8;border:2px solid var(--ink);
+  border-radius:20px;padding:28px 20px;
+  box-shadow:6px 7px 0 var(--ink);
+  text-align:center;
+}
+.big-month{font-size:65px;font-weight:900;color:#ee91b8}
+.month-caption{font-size:12px;letter-spacing:3px}
+.placeholder{
+  margin-top:25px;background:#f5f0ff;
+  border:1.5px dashed #aaa0c8;
+  border-radius:13px;padding:25px 15px;
+  font-family:'ZCOOL KuaiLe',sans-serif;
+  font-size:16px;line-height:2;
+}
+.month-decoration{font-size:12px;margin-top:25px;letter-spacing:2px}
+.transition{
+  position:fixed;inset:0;z-index:10;
+  background:#ffe1ed;display:none;
+  align-items:center;justify-content:center;
+}
+.transition.show{display:flex;animation:fade .75s ease}
+.transition-inner{
+  width:190px;height:240px;background:#fffdf8;
+  border:3px solid var(--ink);border-radius:12px;
+  box-shadow:8px 8px 0 var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  animation:flip .75s ease;
+}
+.transition-inner strong{font-size:42px;color:#ee91b8}
+.transition-inner span{font-size:11px;letter-spacing:3px}
+@keyframes fade{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
+@keyframes flip{
+  0%{transform:rotateY(90deg) scale(.7)}
+  100%{transform:rotateY(0) scale(1)}
+}
+@media(min-width:600px){
+  .page{padding-top:45px}
+  .hero{padding-top:65px}
+  .months{gap:17px}
+}
+</style>
+</head>
+<body>
+
+<div id="homePage" class="page">
+  <div class="topline">
+    <span>♡ OUR ARCHIVE</span>
+    <span>EST. 2026</span>
+  </div>
+
+  <header class="hero">
+    <div class="eyebrow">A LITTLE LOVE STORY</div>
+    <h1>OUR LITTLE<br>UNIVERSE</h1>
+    <div class="subtitle">365 days, countless memories.</div>
+
+    <div class="cover">
+      <div class="cover-label">THE YEAR WE MADE</div>
+      <div class="cover-year">2026</div>
+      <div class="cover-note">
+        一起走过的每一天<br>
+        都是宇宙里闪闪发光的星星。
+      </div>
+      <div class="stamp">OUR SPECIAL YEAR ♡</div>
+    </div>
+
+    <span class="pixel-heart"></span>
+    <span class="pixel"></span>
+    <span class="pixel-heart"></span>
+  </header>
+
+  <div class="section-title">OUR 12 CHAPTERS</div>
+  <div class="section-sub">点击日历，打开属于这个月的故事</div>
+
+  <div class="months" id="months"></div>
+
+  <div class="footer">
+    MADE WITH LOVE · 2026<br>
+    EVERY MOMENT IS A LITTLE UNIVERSE
+    <br><span class="pixel-heart"></span>
+  </div>
+</div>
+
+<div id="monthPage" class="page">
+  <div class="topline">
+    <span>♡ OUR ARCHIVE</span>
+    <span>CHAPTER 2026</span>
+  </div>
+  <div class="month-header">
+    <button class="back" onclick="goHome()">← BACK TO CALENDAR</button>
+    <span class="pixel-heart"></span>
+  </div>
+  <div class="month-card">
+    <div class="month-caption">A CHAPTER OF OUR STORY</div>
+    <div class="big-month" id="bigMonth">01</div>
+    <h2 id="monthName">JANUARY</h2>
+    <div class="placeholder">
+      这里收藏着这个月的专属回忆。<br>
+      <span style="font-size:13px">♡</span><br>
+      等待我们慢慢填满……
+    </div>
+    <div class="month-decoration">
+      LITTLE MOMENTS · BIG MEMORIES
+    </div>
+  </div>
+  <div class="footer">THIS CHAPTER BELONGS TO US ♡</div>
+</div>
+
+<div class="transition" id="transition">
+  <div class="transition-inner">
+    <span>OPENING CHAPTER</span>
+    <strong id="transitionNumber">01</strong>
+    <span>OUR LITTLE UNIVERSE</span>
+  </div>
+</div>
+
+<script>
+const names=[
+"JANUARY","FEBRUARY","MARCH","APRIL",
+"MAY","JUNE","JULY","AUGUST",
+"SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"
+];
+const months=document.getElementById("months");
+
+names.forEach((name,i)=>{
+  const number=String(i+1).padStart(2,"0");
+  const button=document.createElement("button");
+  button.className="month";
+  button.innerHTML=
+    '<span class="mini">✦</span>'+
+    '<strong>'+number+'</strong>'+
+    '<small>'+name+'</small>';
+  button.addEventListener("click",()=>openMonth(i));
+  months.appendChild(button);
+});
+
+function openMonth(i){
+  const number=String(i+1).padStart(2,"0");
+  document.getElementById("transitionNumber").textContent=number;
+  const transition=document.getElementById("transition");
+  transition.classList.remove("show");
+  void transition.offsetWidth;
+  transition.classList.add("show");
+
+  setTimeout(()=>{
+    document.getElementById("homePage").style.display="none";
+    document.getElementById("monthPage").style.display="block";
+    document.getElementById("bigMonth").textContent=number;
+    document.getElementById("monthName").textContent=names[i];
+    document.getElementById("monthPage").style.animation="none";
+    void document.getElementById("monthPage").offsetWidth;
+    document.getElementById("monthPage").style.animation="appear .7s ease both";
+    transition.classList.remove("show");
+    window.scrollTo(0,0);
+    history.pushState({month:i},"","#month-"+number);
+  },650);
+}
+
+function goHome(){
+  document.getElementById("monthPage").style.display="none";
+  document.getElementById("homePage").style.display="block";
+  window.scrollTo(0,0);
+  history.pushState({home:true},"",location.pathname);
+}
+
+window.addEventListener("popstate",()=>{
+  document.getElementById("monthPage").style.display="none";
+  document.getElementById("homePage").style.display="block";
+});
+</script>
+</body>
+</html>
+
