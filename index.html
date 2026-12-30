@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -53,7 +52,17 @@ textarea{min-height:90px;resize:vertical}
 .memory img,.memory video{width:100%;max-height:230px;object-fit:cover;border-radius:9px;background:#eee}
 .memory h4{margin:8px 0 4px;overflow-wrap:anywhere}
 .memory p{font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
-.memory time{font-size:10px;color:#827b98}
+
+/* 上传日期不展示 */
+.memory time{display:none}
+.admin-panel{margin:12px 0 18px;background:#fffdf8;border:2px solid var(--ink);border-radius:15px;padding:15px;box-shadow:4px 4px 0 var(--ink)}
+.admin-panel h3{margin:0 0 10px}
+.admin-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.admin-trigger{border:1.5px solid var(--ink);background:#fffdf8;border-radius:20px;padding:6px 11px;font-size:10px;font-weight:900;box-shadow:2px 2px 0 var(--ink)}
+.open-memories{display:block;margin:18px auto 24px;border:2px solid var(--ink);border-radius:30px;background:#fff0a8;padding:12px 24px;font-weight:900;box-shadow:3px 4px 0 var(--ink)}
+.guest-note{margin:18px 0;background:#fffdf8;border:2px solid var(--ink);border-radius:17px;padding:16px;box-shadow:4px 4px 0 var(--ink)}
+.guest-note h3{margin:0 0 8px}
+
 .manage{margin-top:8px}
 .empty{background:#f5f0ff;border:1.5px dashed #aaa0c8;border-radius:13px;padding:17px;text-align:center;font-family:'ZCOOL KuaiLe',sans-serif;font-size:14px;line-height:1.8;color:#716b86;grid-column:1/-1}
 .transition{position:fixed;inset:0;z-index:10;background:#ffe1ed;display:none;align-items:center;justify-content:center}
@@ -92,7 +101,25 @@ textarea{min-height:90px;resize:vertical}
   <div class="topline"><span>♡ OUR ARCHIVE</span><span>CHAPTER 2026</span></div>
   <div class="month-header">
     <button class="back" onclick="goHome()">← BACK TO CALENDAR</button>
-    <span class="pixel-heart">♥</span>
+    <div class="admin-tools">
+      <button class="admin-trigger" onclick="toggleAdminPanel()">管理员</button>
+      <span class="pixel-heart">♥</span>
+    </div>
+  </div>
+
+  <div class="admin-panel hidden" id="adminPanel">
+    <div id="loginBox">
+      <h3>♡ 管理员登录</h3>
+      <p class="status">仅纪念册主人可以上传、编辑和删除照片及视频。</p>
+      <input id="email" type="email" placeholder="邮箱地址" autocomplete="username">
+      <input id="password" type="password" placeholder="管理员登录密码" autocomplete="current-password">
+      <button class="action" onclick="signIn()">登录</button>
+      <p class="status" id="loginStatus">请使用已注册并确认邮箱的账号登录。</p>
+    </div>
+    <div class="hidden" id="userBox">
+      <span class="status" id="userLabel">已登录</span><br>
+      <button class="action blue" onclick="signOut()">退出登录</button>
+    </div>
   </div>
   <div class="month-card">
     <div class="month-caption">A CHAPTER OF OUR STORY</div>
@@ -101,19 +128,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="month-decoration">LITTLE MOMENTS · BIG MEMORIES</div>
   </div>
 
-  <div class="login-box" id="loginBox">
-    <h3>♡ 管理员登录</h3>
-    <p class="status">访客可以浏览回忆。只有纪念册主人登录后才能添加和管理内容。</p>
-    <input id="email" type="email" placeholder="邮箱地址" autocomplete="username">
-    <input id="password" type="password" placeholder="Supabase 登录密码" autocomplete="current-password">
-    <button class="action" onclick="signIn()">登录</button>
-    <p class="status" id="loginStatus">请使用已注册并确认邮箱的账号登录。</p>
-  </div>
-
-  <div class="login-box hidden" id="userBox">
-    <span class="status" id="userLabel">已登录</span><br>
-    <button class="action blue" onclick="signOut()">退出登录</button>
-  </div>
+  <button class="open-memories" onclick="document.getElementById('memoryShelves').scrollIntoView({behavior:'smooth'})">♡ 开启回忆 ♡</button>
 
   <div class="add-box hidden" id="addBox">
     <h3>＋ 添加一份回忆</h3>
@@ -131,6 +146,7 @@ textarea{min-height:90px;resize:vertical}
     <p class="status" id="addStatus">支持照片、视频和文字。上传后其他访客也可以浏览。</p>
   </div>
 
+  <div id="memoryShelves">
   <section class="shelf">
     <h3 class="shelf-title"><span>📼</span> 录像带 <small>VIDEO ARCHIVE</small></h3>
     <div class="items" id="videos"><div class="empty">正在读取回忆……</div></div>
@@ -143,6 +159,16 @@ textarea{min-height:90px;resize:vertical}
     <h3 class="shelf-title"><span>💌</span> 留言 <small>LOVE NOTES</small></h3>
     <div class="items" id="notes"><div class="empty">正在读取回忆……</div></div>
   </section>
+  </div>
+
+  <div class="guest-note">
+    <h3>💌 留下一句悄悄话</h3>
+    <p class="status">所有来访的人都可以留言，发布后大家都能看到。</p>
+    <input id="guestNoteTitle" maxlength="80" placeholder="你的名字或留言标题（选填）">
+    <textarea id="guestNoteContent" maxlength="2000" placeholder="写下你想分享的话……"></textarea>
+    <button class="action yellow" onclick="postGuestNote()">发布留言 ♡</button>
+    <p class="status" id="guestNoteStatus">请友善留言，不要填写个人隐私。</p>
+  </div>
   <div class="footer">THIS CHAPTER BELONGS TO US ♡</div>
 </div>
 
@@ -218,10 +244,13 @@ function updateAuthUI(){
   document.getElementById("loginBox").classList.toggle("hidden",isOwner);
   document.getElementById("userBox").classList.toggle("hidden",!isOwner);
   document.getElementById("addBox").classList.toggle("hidden",!isOwner);
-
   if(isOwner){
     document.getElementById("userLabel").textContent = "♡ 已登录："+currentUser.email;
   }
+}
+
+function toggleAdminPanel(){
+  document.getElementById("adminPanel").classList.toggle("hidden");
 }
 
 async function signIn(){
@@ -362,10 +391,6 @@ async function loadMemories(){
         card.appendChild(paragraph);
       }
 
-      const time = document.createElement("time");
-      time.textContent = new Date(item.created_at).toLocaleDateString("zh-CN");
-      card.appendChild(time);
-
       if(currentUser?.email === OWNER_EMAIL){
         const manage = document.createElement("div");
         manage.className = "manage";
@@ -387,6 +412,36 @@ async function loadMemories(){
       container.appendChild(card);
     });
   });
+}
+
+async function postGuestNote(){
+  const title = document.getElementById("guestNoteTitle").value.trim();
+  const content = document.getElementById("guestNoteContent").value.trim();
+  if(!content){
+    setStatus("guestNoteStatus","先写下一点想分享的话吧。");
+    return;
+  }
+  if(content.length > 2000 || title.length > 80){
+    setStatus("guestNoteStatus","留言内容太长了，请稍微精简一下。");
+    return;
+  }
+  setStatus("guestNoteStatus","正在发布留言……");
+  const {error} = await db.from("memories").insert({
+    month:currentMonth,
+    category:"留言",
+    title:title || "一位朋友",
+    content,
+    file_path:null
+  });
+  if(error){
+    console.error(error);
+    setStatus("guestNoteStatus","发布失败："+error.message);
+    return;
+  }
+  document.getElementById("guestNoteTitle").value="";
+  document.getElementById("guestNoteContent").value="";
+  setStatus("guestNoteStatus","留言发布成功！大家都能看到啦 ♡");
+  await loadMemories();
 }
 
 async function addMemory(){
