@@ -359,12 +359,71 @@ async function loadMemories(){
         const isVideo = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(item.file_path);
 
         if(isVideo){
+          // Safari / iPhone：显式启用内联播放，并在需要时重新请求视频元数据。
           const video = document.createElement("video");
           video.controls = true;
           video.playsInline = true;
-          video.preload = "metadata";
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
+          video.preload = "auto";
+          video.setAttribute("controlslist", "nodownload");
           video.src = url;
-          card.appendChild(video);
+
+          const videoStatus = document.createElement("p");
+          videoStatus.className = "status";
+          videoStatus.textContent = "视频正在加载……";
+          videoStatus.setAttribute("aria-live", "polite");
+
+          video.addEventListener("loadedmetadata", () => {
+            videoStatus.textContent = "";
+            videoStatus.style.display = "none";
+          });
+          video.addEventListener("canplay", () => {
+            videoStatus.textContent = "";
+            videoStatus.style.display = "none";
+          });
+          video.addEventListener("waiting", () => {
+            videoStatus.textContent = "视频缓冲中，请稍候……";
+            videoStatus.style.display = "block";
+          });
+          video.addEventListener("error", () => {
+            const code = video.error ? video.error.code : 0;
+            const reasons = {
+              1: "视频加载已取消。",
+              2: "网络读取视频失败，请检查视频链接或稍后重试。",
+              3: "浏览器无法解码此视频格式。",
+              4: "浏览器不支持此视频资源或服务器返回了无法播放的内容。"
+            };
+            videoStatus.textContent = (reasons[code] || "视频暂时无法播放。") + " 可尝试单独打开视频。";
+            videoStatus.style.display = "block";
+          });
+          video.addEventListener("playing", () => {
+            videoStatus.textContent = "";
+            videoStatus.style.display = "none";
+          });
+
+          const retryButton = document.createElement("button");
+          retryButton.type = "button";
+          retryButton.className = "action blue";
+          retryButton.textContent = "重新加载视频";
+          retryButton.addEventListener("click", () => {
+            videoStatus.textContent = "正在重新加载……";
+            videoStatus.style.display = "block";
+            video.load();
+          });
+
+          const directLink = document.createElement("a");
+          directLink.href = url;
+          directLink.target = "_blank";
+          directLink.rel = "noopener noreferrer";
+          directLink.textContent = "单独打开视频 ↗";
+          directLink.style.display = "inline-block";
+          directLink.style.fontSize = "12px";
+          directLink.style.margin = "6px";
+
+          card.append(video, videoStatus, retryButton, directLink);
+          // 触发浏览器开始读取；播放仍由访客点击原生播放按钮启动。
+          video.load();
         }else{
           const link = document.createElement("a");
           link.href = url;
