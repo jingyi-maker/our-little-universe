@@ -401,41 +401,7 @@ function publicFileURL(path){
   return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-/* 视频延迟加载 */
-let videoObserver = null;
-function watchVideoWhenVisible(video, loadVideo){
-  if("IntersectionObserver" in window){
-    if(!videoObserver){
-      videoObserver = new IntersectionObserver(entries=>{
-        entries.forEach(entry=>{
-          if(entry.isIntersecting){
-            const target = entry.target;
-            if(typeof target.__loadVideo === "function") target.__loadVideo();
-            videoObserver.unobserve(target);
-          }
-        });
-      }, {rootMargin:"450px 0px", threshold:0.01});
-    }
-    video.__loadVideo = loadVideo;
-    videoObserver.observe(video);
-  }else{
-    loadVideo();
-  }
-}
-
-function resumeVisibleVideos(){
-  if(document.visibilityState !== "visible") return;
-  document.querySelectorAll("#videos video").forEach(video=>{
-    if(video.dataset.videoLoaded !== "true"){
-      const rect = video.getBoundingClientRect();
-      if(rect.bottom > -450 && rect.top < window.innerHeight + 450){
-        if(typeof video.__loadVideo === "function") video.__loadVideo();
-      }
-    }
-  });
-}
-document.addEventListener("visibilitychange", resumeVisibleVideos);
-window.addEventListener("pageshow", resumeVisibleVideos);
+/* 视频直接加载：不再依赖 IntersectionObserver，避免背景音乐先启动后延迟加载视频造成 Safari 异常。 */
 
 async function loadMemories(){
   const targets = {
@@ -487,11 +453,12 @@ async function loadMemories(){
           video.playsInline = true;
           video.setAttribute("playsinline", "");
           video.setAttribute("webkit-playsinline", "");
-          // Safari 兼容：提前准备元数据，避免用户点击播放时才设置 src。
+          // 创建卡片时立即设置视频地址，避免延迟加载与 Safari 媒体播放时序冲突。
           video.preload = "metadata";
           video.setAttribute("controlslist", "nodownload");
           video.dataset.videoUrl = url;
-          video.dataset.videoLoaded = "false";
+          video.dataset.videoLoaded = "true";
+          video.src = url;
 
           const videoStatus = document.createElement("p");
           videoStatus.className = "status";
@@ -499,9 +466,8 @@ async function loadMemories(){
           videoStatus.setAttribute("aria-live", "polite");
 
           const ensureVideoSource = () => {
-            if(video.dataset.videoLoaded === "true") return;
             video.dataset.videoLoaded = "true";
-            videoStatus.textContent = "视频正在加载……";
+            videoStatus.textContent = "视频正在重新加载……";
             videoStatus.style.display = "block";
             video.src = video.dataset.videoUrl;
             video.load();
@@ -542,8 +508,7 @@ async function loadMemories(){
             videoStatus.textContent = "";
             videoStatus.style.display = "none";
           });
-          // 不在 play 事件中重新设置 src 或调用 load()。
-          // Safari 可能因此重置刚开始的播放流程；视频由 IntersectionObserver 提前加载。
+          // 正常播放时不重复设置 src 或调用 load()，避免重置 Safari 的播放流程。
 
           const retryButton = document.createElement("button");
           retryButton.type = "button";
@@ -569,7 +534,6 @@ async function loadMemories(){
           directLink.style.margin = "6px";
 
           card.append(video, videoStatus, retryButton, directLink);
-          watchVideoWhenVisible(video, ensureVideoSource);
         }else{
           const link = document.createElement("a");
           link.href = url;
