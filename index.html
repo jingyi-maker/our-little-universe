@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -52,8 +53,6 @@ textarea{min-height:90px;resize:vertical}
 .memory img,.memory video{width:100%;max-height:230px;object-fit:cover;border-radius:9px;background:#eee}
 .memory h4{margin:8px 0 4px;overflow-wrap:anywhere}
 .memory p{font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
-
-/* 上传日期不展示 */
 .memory time{display:none}
 .admin-panel{margin:12px 0 18px;background:#fffdf8;border:2px solid var(--ink);border-radius:15px;padding:15px;box-shadow:4px 4px 0 var(--ink)}
 .admin-panel h3{margin:0 0 10px}
@@ -62,7 +61,6 @@ textarea{min-height:90px;resize:vertical}
 .open-memories{display:block;margin:18px auto 24px;border:2px solid var(--ink);border-radius:30px;background:#fff0a8;padding:12px 24px;font-weight:900;box-shadow:3px 4px 0 var(--ink)}
 .guest-note{margin:18px 0;background:#fffdf8;border:2px solid var(--ink);border-radius:17px;padding:16px;box-shadow:4px 4px 0 var(--ink)}
 .guest-note h3{margin:0 0 8px}
-
 .manage{margin-top:8px}
 .empty{background:#f5f0ff;border:1.5px dashed #aaa0c8;border-radius:13px;padding:17px;text-align:center;font-family:'ZCOOL KuaiLe',sans-serif;font-size:14px;line-height:1.8;color:#716b86;grid-column:1/-1}
 .transition{position:fixed;inset:0;z-index:10;background:#ffe1ed;display:none;align-items:center;justify-content:center}
@@ -71,11 +69,54 @@ textarea{min-height:90px;resize:vertical}
 .transition-inner strong{font-size:42px;color:#ee91b8}.transition-inner span{font-size:11px;letter-spacing:3px}
 @keyframes fade{0%{opacity:0}30%{opacity:1}100%{opacity:1}}@keyframes flip{0%{transform:rotateY(90deg) scale(.7)}100%{transform:rotateY(0) scale(1)}}
 .hidden{display:none!important}
+
+/* 右上角悬浮背景音乐播放器 */
+.music-button{
+  position:fixed;
+  top:15px;
+  right:15px;
+  z-index:30;
+  border:2px solid var(--ink);
+  border-radius:30px;
+  background:#fffdf8;
+  color:var(--ink);
+  padding:10px 15px;
+  font-size:12px;
+  font-weight:900;
+  box-shadow:3px 3px 0 var(--ink);
+  cursor:pointer;
+  transition:transform .2s,background .2s;
+}
+.music-button:active{
+  transform:translate(2px,2px);
+  box-shadow:1px 1px 0 var(--ink);
+}
+.music-button.playing{
+  background:#ffe1ed;
+}
+.music-button:disabled{
+  opacity:.7;
+  cursor:wait;
+}
+
 @media(min-width:600px){.page{padding-top:45px}.hero{padding-top:60px}.months{gap:17px}}
-@media(max-width:390px){.items{grid-template-columns:1fr}.month{min-height:95px}}
+@media(max-width:390px){.items{grid-template-columns:1fr}.month{min-height:95px}.music-button{top:10px;right:10px;padding:8px 12px;font-size:11px}}
 </style>
 </head>
 <body>
+
+<!-- 背景音乐：整个网站只创建一个播放器，切换页面不会重新加载 -->
+<audio
+  id="backgroundMusic"
+  src="https://qzqzmzfclfbqudifeitb.supabase.co/storage/v1/object/public/memories/M800003jWRG11QmfrC.mp3"
+  loop
+  preload="metadata"
+  playsinline>
+</audio>
+
+<button id="musicButton" class="music-button" type="button" aria-label="播放背景音乐">
+  ♫ 播放音乐
+</button>
 
 <div id="homePage" class="page">
   <div class="topline"><span>♡ OUR ARCHIVE</span><span>EST. 2026</span></div>
@@ -191,6 +232,53 @@ const names = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST"
 let currentMonth = 1;
 let currentUser = null;
 
+/* 背景音乐控制 */
+const backgroundMusic = document.getElementById("backgroundMusic");
+const musicButton = document.getElementById("musicButton");
+
+backgroundMusic.loop = true;
+backgroundMusic.volume = 0.5;
+
+function updateMusicButton(isPlaying){
+  if(isPlaying){
+    musicButton.textContent = "♫ 正在播放";
+    musicButton.classList.add("playing");
+    musicButton.setAttribute("aria-label","暂停背景音乐");
+  }else{
+    musicButton.textContent = "♫ 播放音乐";
+    musicButton.classList.remove("playing");
+    musicButton.setAttribute("aria-label","播放背景音乐");
+  }
+}
+
+musicButton.addEventListener("click",async()=>{
+  if(backgroundMusic.paused){
+    musicButton.disabled = true;
+    musicButton.textContent = "♫ 正在加载……";
+    try{
+      await backgroundMusic.play();
+      updateMusicButton(true);
+    }catch(error){
+      console.error("音乐播放失败：",error);
+      musicButton.textContent = "♫ 点击重试";
+      musicButton.classList.remove("playing");
+    }finally{
+      musicButton.disabled = false;
+    }
+  }else{
+    backgroundMusic.pause();
+    updateMusicButton(false);
+  }
+});
+
+backgroundMusic.addEventListener("play",()=>updateMusicButton(true));
+backgroundMusic.addEventListener("pause",()=>updateMusicButton(false));
+backgroundMusic.addEventListener("error",()=>{
+  musicButton.textContent = "♫ 音乐加载失败";
+  musicButton.classList.remove("playing");
+});
+
+/* 页面初始化 */
 const months = document.getElementById("months");
 
 names.forEach((name,i)=>{
@@ -314,7 +402,7 @@ function publicFileURL(path){
   return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-// 视频只在接近屏幕时才开始请求，减少 iPhone Safari 同时加载多个视频造成的卡顿。
+/* 视频延迟加载 */
 let videoObserver = null;
 function watchVideoWhenVisible(video, loadVideo){
   if("IntersectionObserver" in window){
@@ -336,7 +424,6 @@ function watchVideoWhenVisible(video, loadVideo){
   }
 }
 
-// Safari 从后台恢复时，补加载当前屏幕附近但尚未取得视频地址的项目。
 function resumeVisibleVideos(){
   if(document.visibilityState !== "visible") return;
   document.querySelectorAll("#videos video").forEach(video=>{
@@ -396,7 +483,6 @@ async function loadMemories(){
         const isVideo = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(item.file_path);
 
         if(isVideo){
-          // iPhone Safari：延迟加载视频，避免进入月份时同时请求所有视频。
           const video = document.createElement("video");
           video.controls = true;
           video.playsInline = true;
@@ -456,7 +542,6 @@ async function loadMemories(){
             videoStatus.textContent = "";
             videoStatus.style.display = "none";
           });
-          // 如果用户直接点播放，确保视频地址已经交给浏览器。
           video.addEventListener("play", ensureVideoSource, { once: true });
 
           const retryButton = document.createElement("button");
