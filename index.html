@@ -50,6 +50,8 @@ textarea{min-height:90px;resize:vertical}
 .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .memory{background:#fffdf8;border:2px solid var(--ink);border-radius:14px;padding:10px;box-shadow:3px 4px 0 var(--ink);min-width:0}
 .memory img,.memory video{width:100%;max-height:230px;object-fit:cover;border-radius:9px;background:#eee}
+.memory video{display:block;aspect-ratio:16/9;object-fit:contain;background:#eee}
+.video-poster-status{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;border-radius:9px;background:linear-gradient(135deg,#f7eaf1,#e9efff);color:#716b86;font-size:12px;line-height:1.7}
 .memory h4{margin:8px 0 4px;overflow-wrap:anywhere}
 .memory p{font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
 .memory time{display:none}
@@ -401,7 +403,104 @@ function publicFileURL(path){
   return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-/* 视频直接加载：不再依赖 IntersectionObserver，避免背景音乐先启动后延迟加载视频造成 Safari 异常。 */
+// 每个视频的封面与视频文件放在同一目录，文件名为“原视频路径.poster.jpg”。
+// 不需要新增数据库字段，旧记录也能沿用这套规则。
+function videoPosterPath(filePath){
+  return filePath + ".poster.jpg";
+}
+
+function waitForMediaEvent(media, eventName, timeoutMs=20000){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>cleanup(new Error("等待视频画面超时")),timeoutMs);
+    const onOk=()=>cleanup();
+    const onError=()=>cleanup(new Error("浏览器无法读取视频画面"));
+    function cleanup(error){
+      clearTimeout(timer);
+      media.removeEventListener(eventName,onOk);
+      media.removeEventListener("error",onError);
+      error ? reject(error) : resolve();
+    }
+    media.addEventListener(eventName,onOk,{once:true});
+    media.addEventListener("error",onError,{once:true});
+  });
+}
+
+async function makeVideoPoster(source, isRemote=false){
+  const video=document.createElement("video");
+  video.muted=true;
+  video.playsInline=true;
+  video.setAttribute("playsinline","");
+  video.setAttribute("webkit-playsinline","");
+  video.preload="auto";
+  if(isRemote) video.crossOrigin="anonymous";
+  const objectUrl=isRemote ? null : URL.createObjectURL(source);
+  video.src=isRemote ? source : objectUrl;
+  try{
+    if(video.readyState < 1) await waitForMediaEvent(video,"loadedmetadata");
+    if(!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("视频时长不可读取");
+    const target=Math.min(0.15,Math.max(0,video.duration/2));
+    if(Math.abs(video.currentTime-target)>0.01){
+      const seeked=waitForMediaEvent(video,"seeked");
+      video.currentTime=target;
+      await seeked;
+    }else if(video.readyState < 2){
+      await waitForMediaEvent(video,"loadeddata");
+    }
+    const width=video.videoWidth || 640;
+    const height=video.videoHeight || 360;
+    if(!width || !height) throw new Error("无法读取视频尺寸");
+    const scale=Math.min(1,960/width);
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(width*scale));
+    canvas.height=Math.max(1,Math.round(height*scale));
+    const context=canvas.getContext("2d");
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.82));
+    if(!blob) throw new Error("封面图片生成失败");
+    return blob;
+  }finally{
+    video.removeAttribute("src");
+    video.load();
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function uploadVideoPoster(filePath, blob){
+  if(!blob) return false;
+  const posterPath=videoPosterPath(filePath);
+  const {error}=await db.storage.from(BUCKET).upload(posterPath,blob,{
+    upsert:true,
+    contentType:"image/jpeg",
+    cacheControl:"31536000"
+  });
+  if(error){
+    console.warn("视频封面保存失败：",error.message);
+    return false;
+  }
+  return true;
+}
+
+const posterJobs=new Set();
+async function generateOldVideoPoster(filePath, videoUrl, videoElement){
+  if(posterJobs.has(filePath)) return;
+  posterJobs.add(filePath);
+  const status=videoElement.parentElement?.querySelector(".video-poster-status");
+  if(status) status.textContent="正在为这段旧回忆生成封面……";
+  try{
+    const blob=await makeVideoPoster(videoUrl,true);
+    const saved=await uploadVideoPoster(filePath,blob);
+    if(!saved) throw new Error("封面保存失败，请检查管理员存储权限");
+    videoElement.poster=publicFileURL(videoPosterPath(filePath))+"?v="+Date.now();
+    if(status) status.remove();
+  }catch(error){
+    console.warn("旧视频自动生成封面失败：",filePath,error);
+    if(status) status.textContent="暂时无法自动生成封面；视频仍可正常播放。";
+  }finally{
+    posterJobs.delete(filePath);
+  }
+}
+
+/* 视频封面优先独立加载；点击播放时由浏览器按需读取视频数据。 */
 
 async function loadMemories(){
   const targets = {
@@ -453,12 +552,29 @@ async function loadMemories(){
           video.playsInline = true;
           video.setAttribute("playsinline", "");
           video.setAttribute("webkit-playsinline", "");
-          // 创建卡片时立即设置视频地址，避免延迟加载与 Safari 媒体播放时序冲突。
+          // 先加载独立封面，视频本体仅读取 metadata，避免 Safari 首屏出现白屏。
           video.preload = "metadata";
           video.setAttribute("controlslist", "nodownload");
           video.dataset.videoUrl = url;
           video.dataset.videoLoaded = "true";
+          const posterUrl = publicFileURL(videoPosterPath(item.file_path));
           video.src = url;
+          video.poster = posterUrl;
+
+          const posterStatus = document.createElement("div");
+          posterStatus.className = "video-poster-status";
+          posterStatus.textContent = "正在读取视频封面……";
+          const posterProbe = new Image();
+          posterProbe.onload = () => posterStatus.remove();
+          posterProbe.onerror = () => {
+            if(currentUser?.email === OWNER_EMAIL){
+              posterStatus.textContent = "正在自动生成封面……";
+              generateOldVideoPoster(item.file_path,url,video);
+            }else{
+              posterStatus.textContent = "封面准备中，点击播放即可观看 ♡";
+            }
+          };
+          posterProbe.src = posterUrl;
 
           const videoStatus = document.createElement("p");
           videoStatus.className = "status";
@@ -533,7 +649,7 @@ async function loadMemories(){
           directLink.style.fontSize = "12px";
           directLink.style.margin = "6px";
 
-          card.append(video, videoStatus, retryButton, directLink);
+          card.append(posterStatus, video, videoStatus, retryButton, directLink);
         }else{
           const link = document.createElement("a");
           link.href = url;
@@ -655,8 +771,18 @@ async function addMemory(){
         const safeName = file.name.replace(/[^\w.\-\u4e00-\u9fa5]/g,"_");
         const filePath = currentMonth+"/"+Date.now()+"_"+i+"_"+safeName;
 
-        setStatus("addStatus",`正在上传第 ${i+1}/${files.length} 个文件：${file.name}`);
+        setStatus("addStatus",`正在处理第 ${i+1}/${files.length} 个文件：${file.name}`);
+        const isVideoFile = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+        let posterBlob = null;
+        if(isVideoFile){
+          try{
+            posterBlob = await makeVideoPoster(file,false);
+          }catch(posterError){
+            console.warn("本地视频封面生成失败，将在之后尝试补生成：",posterError);
+          }
+        }
 
+        setStatus("addStatus",`正在上传第 ${i+1}/${files.length} 个文件：${file.name}`);
         const {error:uploadError} = await db.storage
           .from(BUCKET)
           .upload(filePath,file,{
@@ -669,6 +795,11 @@ async function addMemory(){
         }
 
         uploadedPaths.push(filePath);
+        if(isVideoFile && posterBlob){
+          setStatus("addStatus",`视频已上传，正在保存第 ${i+1}/${files.length} 个封面……`);
+          const posterSaved=await uploadVideoPoster(filePath,posterBlob);
+          if(posterSaved) uploadedPaths.push(videoPosterPath(filePath));
+        }
         records.push({
           month:currentMonth,
           category,
